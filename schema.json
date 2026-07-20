@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/dlp/audit-record/1.0",
+  "title": "DLP Egress Audit Record",
+  "description": "One record per intercepted request. Stores classification metadata and cryptographic references only — never the sensitive content itself (EU AI Act Art. 10 / NIST AI RMF MAP-GOVERN alignment).",
+  "type": "object",
+  "required": ["schema_version", "request_id", "timestamp", "user_id", "provider", "model", "classification"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "request_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$",
+      "description": "Correlation ID; also returned to the client as X-DLP-Request-Id."
+    },
+    "timestamp": {
+      "type": "number",
+      "description": "Unix epoch seconds (float) at proxy ingress."
+    },
+    "user_id": {
+      "type": "string",
+      "description": "Org-internal principal from X-Org-User-Id (SSO subject). Pseudonymize per your DPIA if required."
+    },
+    "provider": { "type": "string", "enum": ["anthropic", "openai", "google", "other"] },
+    "model": { "type": "string" },
+    "payload_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Hash of the redacted outbound payload. Enables dedup and forensic correlation without content retention."
+    },
+    "proxy_latency_ms": { "type": "number", "minimum": 0 },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input_tokens": { "type": "integer", "minimum": 0 },
+        "output_tokens": { "type": "integer", "minimum": 0 },
+        "cache_read_tokens": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "classification": {
+      "type": "object",
+      "required": ["flags", "redaction_count"],
+      "additionalProperties": false,
+      "properties": {
+        "flags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "AWS_ACCESS_KEY", "ANTHROPIC_KEY", "OPENAI_KEY", "GITHUB_TOKEN",
+              "SLACK_TOKEN", "PRIVATE_KEY_PEM", "JWT", "GENERIC_SECRET",
+              "EMAIL", "SSN", "CREDIT_CARD", "PHONE_E164",
+              "INTERNAL_CODE_MATCH"
+            ]
+          }
+        },
+        "redaction_count": { "type": "integer", "minimum": 0 },
+        "code_heuristic": { "type": "boolean" },
+        "semantic_status": {
+          "type": "string",
+          "enum": ["not_applicable", "pending", "clear", "match"],
+          "description": "Tier-2 result; updated asynchronously via semantic_result event."
+        },
+        "similarity": {
+          "type": "number", "minimum": 0, "maximum": 1,
+          "description": "Max cosine similarity vs internal-code index, present when semantic_status is clear/match."
+        }
+      }
+    },
+    "retention_class": {
+      "type": "string",
+      "enum": ["standard_12m", "flagged_36m"],
+      "description": "Drives ClickHouse TTL policy; flagged records kept longer for compliance review."
+    }
+  }
+}

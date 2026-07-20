@@ -1,0 +1,9 @@
+# Python compilation junk
+__pycache__/
+*.pyc
+
+# Heavy ML weights (Users download this fresh via curl)
+*.onnx
+
+# OS-specific clutter
+.DS_Store
