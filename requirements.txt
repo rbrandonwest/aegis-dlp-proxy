@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+uvloop
+httptools
+httpx[http2]
+orjson
+google-re2
+redis
+onnxruntime
+tokenizers
+numpy
+faiss-cpu
